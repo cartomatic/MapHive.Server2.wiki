@@ -1,4 +1,4 @@
-### New backend
+## New backend solution
 New backend is a complete serverside solution that aims at exposing customised functionality via .net core web api.
 The bare minimum is a .net core web api project exposing new functionality, but it is advised to provide the API only as an interface to the custom logic defined in standalone libraries. The api project will usually be built on MapHive.Core.Api.
 One can use the MapHive.Core.Cmd in order to simplify the administrative tasks such as: new application / api registration in the MapHive environment and general platform management (orgs management, users management, etc).
@@ -51,7 +51,9 @@ When developing MapHive.Core based app, one needs a local database in order to s
 dotnet ef migrations add --project ManholeInspector.Core --startup-project ManholeInspector.Cmd --context ManholeInspector.Core.DAL.ManholeInspectporDbContext --output-dir "DAL\Migrations"
 ```
 **Info**
-it is worth noting that the above command requires a **startup project**. in the example **ManholeInspector.Cmd** is used as a startup project.
+* it is worth noting that the above command requires a **startup project**. in the example **ManholeInspector.Cmd** is used as a startup project.
+-----
+
 * in the ManholeInspector.Cmd one needs to create a configuration file (appsettings.json), where a connection string to the local database can be placed; this configuration should basically be based on the MapHive.Cmd configuration:
 ```json
 {
@@ -108,20 +110,22 @@ it is worth noting that the above command requires a **startup project**. in the
 * make sure your appsettings.json file is output to the build dir upon application build. otherwise dotnet ef cli will notpick it up
 * also, make sure you build the cmd project, so the appsettings.json actually makes it to the build folder
 * If you do not plan to use your cmd for the maphive management you may not be required to provide all the above configurations. Instead of using 2 cli utils for the env management though, one common may be a better solution
-
 * if your cmd project does not reference Microsoft.EntityFrameworkCore.Design, you will need to install it via _install-package Microsoft.EntityFrameworkCore.Design_
-
 * if you not yet referenced the core project (the one that holds the data models, dal, etc.), you will need to do so.
+-----
 
 * with the above ready one can finally generate the initial migration by executing: 
 ```cmd
 dotnet ef migrations add InitialCreate --project ManholeInspector.Core --startup-project ManholeInspector.Cmd --context ManholeInspector.Core.DAL.ManholeInspectporDbContext --output-dir "DAL\Migrations"
 ```
 **Info**
-please note the migration name 'InitialCreate'
+* please note the migration name 'InitialCreate'
+-----
 
-At this stage, migrations should be in place:
+* At this stage, migrations should be in place:
 ![image](https://user-images.githubusercontent.com/712528/45596377-63409580-b9bb-11e8-883b-8beb43af2c31.png)
+
+Please note that at this stage, the project metadata database has not yet been created. By project metadata database one should understood a db that will provide the schema for migration handling.
 
 5. **Seeding**
 TODO
@@ -129,4 +133,22 @@ TODO
 6. **Extended read views**
 TODO
 
-### IV. API
+### IV. CMD
+CMD in maphive terminology is a cmd application used for environment setup. One should already be familiar with the default MapHive.Cmd (it has been demonstrated in the env setup guide: https://github.com/cartomatic/MapHive.Server2/wiki/Env-setup---cmd)
+
+Creating a new cmd is a simple process that requires:
+* creating a .net core cmd application
+![image](https://user-images.githubusercontent.com/712528/45596626-e7e0e300-b9be-11e8-8969-b98289eb8422.png)
+* and wiring up a cmd handler that inherits from MapHive.Core.Cmd.CommandHandler
+![image](https://user-images.githubusercontent.com/712528/45596630-0515b180-b9bf-11e8-9676-d12fc3266e31.png)
+
+
+In order to make the cmd actually useful, it should provide:
+* app registration command, so the new application can be registered in the MapHive environment and therefore accessible to other users; this is pretty much a required functionality ;)
+* customised email templates registration, so when application sends emails (upon user creation, pass reset, etc), customised content is sent; this is not required - when a custom email is not found, a default will be sent
+
+
+### V. API
+* auto org db migrations
+* auto docs!
+* client confoguration!!! i
