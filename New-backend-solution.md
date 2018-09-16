@@ -23,8 +23,43 @@ MapHive handles object relations via Links collection. Links are then saved as s
 * In order to use the MapHive automated CRUD goodies, models need to inherit from MapHive.Core.DataModel.Base
 * Each model should be identified by its unique uuid - this is registered via model's static ctor
 * MapHive.Server2 uses EF.Core, and at the time of writing this guide, no complex models were supported. Therefore it is a bit tricky to store fields of complex types, such as lists.
-![image](https://user-images.githubusercontent.com/712528/45595045-c0315100-b9a5-11e8-95f9-fbde821cbe04.png)
-![image](https://user-images.githubusercontent.com/712528/45595052-d2ab8a80-b9a5-11e8-8dab-26d03e067073.png)
+```c#
+using System;
+using System.Reflection;
+using MapHive.Core.DataModel;
+
+namespace ManholeInspector.Core.DataModel
+{
+    /// <summary>
+    /// Project is a representation of a data collectio contract performed for a customer.
+    /// It defines the customer, users that can work within this project and other settings such as data collection dictionaries
+    /// </summary>
+    public partial class Project: MapHive.Core.DataModel.Base
+    {
+        static Project()
+        {
+            BaseObjectTypeIdentifierExtensions.RegisterTypeIdentifier(MethodInfo.GetCurrentMethod().DeclaringType, Guid.Parse("e8a21445-007b-4330-be73-281733bbf6fc"));
+        }
+
+        /// <summary>
+        /// Project name
+        /// </summary>
+        public string Name { get; set; }
+
+        /// <summary>
+        /// Project description
+        /// </summary>
+        public string Description { get; set; }
+
+        /// <summary>
+        /// Identifier of a customer for whom this project is contracted
+        /// </summary>
+        public Guid? CustomerId { get; set; }
+
+        //TODO - dictionaries
+    }
+}
+```
 
 ### III. Data Access Layer
 Once data models are declared, one needs to provide a Data Access Layer for them. DAL related code will be kept in the DAL folder.
@@ -35,13 +70,92 @@ Once data models are declared, one needs to provide a Data Access Layer for them
 * custom db context is the EF data access approach
 * custom db context should inherit from MapHive.Core.DAL.ApplicationDbContext.
 * In a scenario the db context will be used in the API, one should also implement the IProvideDbContextFactory interface. This interface enforces the presence of methods that allow creating a valid, properly confogured custom DbContext instance
-![image](https://user-images.githubusercontent.com/712528/45595957-93d10100-b9b4-11e8-8710-16c8da8d4e61.png)
+```c#
+using Cartomatic.Utils.Data;
+using Cartomatic.Utils.Ef;
+using ManholeInspector.Core.DAL.TypeConfiguration;
+using Microsoft.EntityFrameworkCore;
+
+namespace ManholeInspector.Core.DAL
+{
+    public class ManholeInspectorDbContext : MapHive.Core.DAL.ApplicationDbContext, IProvideDbContextFactory
+    {
+        public ManholeInspectorDbContext()
+            : this("ManholeInspector")
+        {
+        }
+
+        /// <inheritdoc />
+        public ManholeInspectorDbContext(DbContextOptions opts) : base(opts)
+        {
+        }
+
+        /// <summary>
+        /// Creates instance with either a specified conn str name or an actual connection str
+        /// By default uses npgsql db provider
+        /// </summary>
+        /// <param name="connStrName"></param>
+        /// <param name="isConnStr"></param>
+        /// <param name="provider">db provider</param>
+        public ManholeInspectorDbContext(string connStrName, bool isConnStr = false, DataSourceProvider provider = DataSourceProvider.Npgsql)
+            : base(DbContextFactory.GetDbContextOptions<ManholeInspectorDbContext>(connStrName, isConnStr, provider))
+        {
+        }
+
+        /// <inheritdoc />
+        public Microsoft.EntityFrameworkCore.DbContext ProduceDbContextInstance(string connStrName = null, bool isConnStr = false,
+            DataSourceProvider provider = DataSourceProvider.EfInMemory)
+        {
+            return new ManholeInspectorDbContext(connStrName, isConnStr, provider);
+        }
+
+        /// <inheritdoc />
+        public Microsoft.EntityFrameworkCore.DbContext ProduceDefaultDbContextInstance()
+        {
+            return new ManholeInspectorDbContext();
+        }
+
+        /// <summary>
+        /// hooks up into model creating pipeline to provide required customizations
+        /// </summary>
+        /// <param name="modelBuilder"></param>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.HasDefaultSchema("manhole_inspector");
+
+            //type configs
+            modelBuilder.ApplyConfiguration(new ProjectConfiguration());
+        }
+    }
+}
+```
 
 3. **Type configurations**
 * in order to overwrite the EF defaults one can hook into OnModelCreating of the DbContext and from there perform the required customizations
 * In this example, a custom schema is used for the models, and also a custom table & field mapping declared for the 'Project' object; base object configuration is enforced via call to ApplyIBaseConfiguration
-![image](https://user-images.githubusercontent.com/712528/45595975-e6aab880-b9b4-11e8-888b-e89a8b075c3d.png)
-![image](https://user-images.githubusercontent.com/712528/45595982-fc1fe280-b9b4-11e8-90e4-e27f8f33486a.png)
+```c#
+using ManholeInspector.Core.DataModel;
+using MapHive.Core.DAL.TypeConfiguration;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ManholeInspector.Core.DAL.TypeConfiguration
+{
+    public class ProjectConfiguration : IEntityTypeConfiguration<Project>
+    {
+        public void Configure(EntityTypeBuilder<Project> builder)
+        {
+            builder.ApplyIBaseConfiguration(nameof(Project), "projects", "manhole_inspector");
+
+            builder.Property(en => en.Name).HasColumnName("name");
+            builder.Property(en => en.Description).HasColumnName("description");
+            builder.Property(en => en.CustomerId).HasColumnName("customer_id");
+        }
+    }
+}
+```
 
 4. **Migrations**
 Migrations are EF way of keeping the backing data model intact. By using migrations automated db data models are achieved.
@@ -138,16 +252,197 @@ CMD in maphive terminology is a cmd application used for environment setup. One 
 
 Creating a new cmd is a simple process that requires:
 * creating a .net core cmd application
-![image](https://user-images.githubusercontent.com/712528/45596626-e7e0e300-b9be-11e8-8969-b98289eb8422.png)
+```c#
+using System;
+using System.Threading.Tasks;
+
+namespace ManholeInspector.Cmd
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Task.WaitAll(
+                Task.Run(() => MainAsync(args))
+            );
+        }
+
+        static async Task MainAsync(string[] args)
+        {
+            var cmdWatcher = new Cartomatic.CmdPrompt.Core.CmdWatcher(new CommandHandler())
+            {
+                Prompt = "ManholeInspector...>",
+                PromptColor = ConsoleColor.DarkBlue
+            };
+
+            //setup if needed
+            MapHive.Core.Identity.UserManagerUtils.Configure("MapHiveIdentity");
+
+            await cmdWatcher.Init(false);
+
+
+            Console.ReadLine();
+        }
+    }
+}
+```
 * and wiring up a cmd handler that inherits from MapHive.Core.Cmd.CommandHandler
-![image](https://user-images.githubusercontent.com/712528/45596630-0515b180-b9bf-11e8-9676-d12fc3266e31.png)
+```
+namespace ManholeInspector.Cmd
+{
+    public partial class CommandHandler : MapHive.Core.Cmd.CommandHandler
+    {
+
+    }
+}
+```
 
 
 In order to make the cmd actually useful, it should provide as a bare minimum the following:
 * db setup command for the local environment - this will keep the local template db up to date for migrations; this should be treated as a required functionality, as manually keeping db in sync would be at least cumbersome
-* apps registration command, so the new applications can be registered in the MapHive environment and therefore be accessible to other users; this should be treated as required functionality, as otherwise APIS will not be consumable (they check the apps presence on orgs!)
+```c#
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Cartomatic.CmdPrompt.Core;
+using ManholeInspector.Core.DAL;
 
-One can extend the cmd to include more functionality such as:
+namespace ManholeInspector.Cmd
+{
+    public partial class CommandHandler
+    {
+        /// <summary>
+        /// Handles setting up a local dev manhole inspector db
+        /// </summary>
+        /// <param name="args"></param>
+        /// <returns></returns>
+        protected override async Task Handle_SetUpDb(IDictionary<string, string> args)
+        {
+            var cmd = GetCallerName();
+
+            if (GetHelp(args))
+            {
+                Console.WriteLine(
+                    $"'{cmd}' : sets up the manhole inspector environment database: manhole_inspector scheme.");
+                Console.WriteLine("Most often used for keeping local dev db intact so generating migrations is possible; can update any db though as configured via dsc.");
+
+                Console.WriteLine($"syntax: {cmd} space separated params: ");
+                Console.WriteLine("\t[mhi]; manhole_inspector should be created/ugraded");
+                Console.WriteLine("\t[xmhi]; manhole_inspector should be dropped");
+                Console.WriteLine("\t[clean:bool]; when dropping mh db, org dbs should also be dropped; defaults to true;");
+
+                Console.WriteLine($"example: {cmd} mhi xmhi");
+                Console.WriteLine();
+
+                return;
+            }
+
+            var dbsToDrop = new List<string>();
+            var ctxsToMigrate = new Dictionary<string, List<Type>>();
+
+            if (ContainsParam("mhi", args))
+            {
+                ctxsToMigrate["manhole_inspector"] = new List<Type> { typeof(ManholeInspectorDbContext) };
+            }
+
+            if (ContainsParam("xmhi", args))
+            {
+                dbsToDrop.Add("manhole_inspector");
+            }
+            
+            var clean = !ContainsParam("clean", args) || ExtractParam<bool>("clean", args);
+
+
+            if (dbsToDrop.Count == 0 && ctxsToMigrate.Count == 0)
+            {
+                ConsoleEx.WriteLine(
+                    "Looks like i have nothing to do... Type 'setup help' for more details on how to use this command.",
+                    ConsoleColor.DarkYellow);
+            }
+            else
+            {
+                //check if the default confirmDrop should be waved off
+                var confirmDrop = !ContainsParam("suppressDropConfirmation", args);
+
+                SetupDatabases(dbsToDrop, ctxsToMigrate, confirmDrop);
+            }
+
+            Console.WriteLine();
+        }
+    }
+}
+```
+* apps registration command, so the new applications can be registered in the MapHive environment and therefore be accessible to other users; this should be treated as required functionality, as otherwise APIS will not be consumable (they check the apps presence on orgs!)
+```c#
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Cartomatic.CmdPrompt.Core;
+
+namespace ManholeInspector.Cmd
+{
+    public partial class CommandHandler
+    {
+        /// <summary>
+        /// provides manhole inspector specific app registration command; this registers manhole inspector apps against a remote maphive endpoint
+        /// </summary>
+        /// <param name="args"></param>
+        /// <returns></returns>
+        protected override async Task Handle_AddApps(IDictionary<string, string> args)
+        {
+            var cmd = GetCallerName();
+
+            if (GetHelp(args))
+            {
+                Console.WriteLine(
+                    $"'{cmd}' : registers manhole inspector apps in the system.");
+                Console.WriteLine($"syntax: {cmd} space separated params: ");
+                Console.WriteLine("\t[a:{string}; comma separated app names]");
+                Console.WriteLine("\t[all; adds all apps]");
+                Console.WriteLine("\t[list; lists apps that can be added via this command]");
+
+                Console.WriteLine($"example: {cmd} a:manhole-inspector,manhole-api");
+                Console.WriteLine();
+                
+                return;
+            }
+
+            var manholeInspectorApps = ManholeInspector.Core.Applications.GetApps();
+
+            if (ContainsParam("list", args))
+            {
+                Console.WriteLine("The following apps are available:");
+                foreach (var app in manholeInspectorApps)
+                {
+                    ConsoleEx.Write($"{app.ShortName}:", ConsoleColor.DarkRed);
+                    ConsoleEx.Write($" {app.Name}; {app.Description}" + Environment.NewLine, ConsoleColor.DarkYellow);
+                }
+                Console.WriteLine();
+                return;
+            }
+
+            var all = ContainsParam("all", args);
+            var apps = (ExtractParam<string>("a", args) ?? "").Split(',');
+            var appsToAdd = manholeInspectorApps.Where(a => all || apps.Contains(a.ShortName)).ToArray();
+
+            if (appsToAdd.Length > 0)
+            {
+                await RegisterAppsRemoteAsync(appsToAdd);
+            }
+            else
+            {
+                ConsoleEx.WriteErr("No apps to add.");
+            }
+            
+            Console.WriteLine();
+        }
+    }
+}
+
+```
+
+One can extend the cmd further to include more functionality such as:
 * email template customisation
 * extra users / organisations creation
 * custom, app specific logic
