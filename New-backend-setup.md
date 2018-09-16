@@ -52,7 +52,7 @@ dotnet ef migrations add --project ManholeInspector.Core --startup-project Manho
 ```
 **Info**
 it is worth noting that the above command requires a **startup project**. in the example **ManholeInspector.Cmd** is used as a startup project.
-* in the ManholeInspector.Cmd one needs to create a configuration file, where a connection string to the local database can be placed; this configuration should basically be based on the MapHive.Cmd configuration:
+* in the ManholeInspector.Cmd one needs to create a configuration file (appsettings.json), where a connection string to the local database can be placed; this configuration should basically be based on the MapHive.Cmd configuration:
 ```json
 {
   "ConnectionStrings": {
@@ -105,10 +105,23 @@ it is worth noting that the above command requires a **startup project**. in the
 }
 ```
 **Info**
-If you do not plan to use your cmd for the maphive management you may not be required to provide all the above configurations.
-Instead of using 2 cli utils for the env management though, one common may be a better solution
+* make sure your appsettings.json file is output to the build dir upon application build. otherwise dotnet ef cli will notpick it up
+* also, make sure you build the cmd project, so the appsettings.json actually makes it to the build folder
+* If you do not plan to use your cmd for the maphive management you may not be required to provide all the above configurations. Instead of using 2 cli utils for the env management though, one common may be a better solution
+
+* if your cmd project does not reference Microsoft.EntityFrameworkCore.Design, you will need to install it via _install-package Microsoft.EntityFrameworkCore.Design_
+
+* if you not yet referenced the core project (the one that holds the data models, dal, etc.), you will need to do so.
 
 * with the above ready one can finally generate the initial migration by executing: 
+```cmd
+dotnet ef migrations add InitialCreate --project ManholeInspector.Core --startup-project ManholeInspector.Cmd --context ManholeInspector.Core.DAL.ManholeInspectporDbContext --output-dir "DAL\Migrations"
+```
+**Info**
+please note the migration name 'InitialCreate'
+
+At this stage, migrations should be in place:
+![image](https://user-images.githubusercontent.com/712528/45596377-63409580-b9bb-11e8-883b-8beb43af2c31.png)
 
 5. **Seeding**
 TODO
