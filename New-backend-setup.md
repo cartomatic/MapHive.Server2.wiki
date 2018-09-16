@@ -1,3 +1,10 @@
+### New backend
+New backend is a complete serverside solution that aims at exposing customised functionality via .net core web api.
+The bare minimum is a .net core web api project exposing new functionality, but it is advised to provide the API only as an interface to the custom logic defined in standalone libraries. The api project will usually be built on MapHive.Core.Api.
+One can use the MapHive.Core.Cmd in order to simplify the administrative tasks such as: new application / api registration in the MapHive environment and general platform management (orgs management, users management, etc).
+
+This guide aims at providing an information on how to set up a custom solution to quickly expose a new web api that utilises all the built in MapHive goodies such as api authorization, automated crud, etc.
+
 ### I. Create a new solution and within 3 basic projects:
 1. **Core** .net std lib; to enable MapHive run _install-package MapHive.Core_
 2. **Cmd** .net core console app; to enable MapHive run _install-package MapHive.Core.Cmd_
@@ -19,7 +26,28 @@ MapHive handles object relations via Links collection. Links are then saved as s
 ![image](https://user-images.githubusercontent.com/712528/45595045-c0315100-b9a5-11e8-95f9-fbde821cbe04.png)
 ![image](https://user-images.githubusercontent.com/712528/45595052-d2ab8a80-b9a5-11e8-8dab-26d03e067073.png)
 
+### Data Access Layer
+Once data models are declared, one needs to provide a Data Access Layer for them. DAL related code will be kept in the DAL folder.
 
+1. within the DAL folder, let's create the following sub folders: DbContext (here the custom models will be kept), Migrations (all the EF migrations will end up here), TypeConfiguration (model customizations)
+
+2. **DbContext**: in the DbContext folder, a custom DbContext should be created
+* custom db context is the EF data access approach
+* custom db context should inherit from MapHive.Core.DAL.ApplicationDbContext.
+* In a scenario the db context will be used in the API, one should also implement the IProvideDbContextFactory interface. This interface enforces the presence of methods that allow creating a valid, properly confogured custom DbContext instance
+![image](https://user-images.githubusercontent.com/712528/45595957-93d10100-b9b4-11e8-8710-16c8da8d4e61.png)
+
+3. **Type configurations**
+* in order to overwrite the EF defaults one can hook into OnModelCreating of the DbContext and from there perform the required customizations
+* In this example, a custom schema is used for the models, and also a custom table & field mapping declared for the 'Project' object; base object configuration is enforced via call to ApplyIBaseConfiguration
+![image](https://user-images.githubusercontent.com/712528/45595975-e6aab880-b9b4-11e8-888b-e89a8b075c3d.png)
+![image](https://user-images.githubusercontent.com/712528/45595982-fc1fe280-b9b4-11e8-90e4-e27f8f33486a.png)
+
+4. **Migrations**
+
+
+5. **Seeding**
 TODO
-* how to plug in seeder
-* how to created extended views for better read / sort
+
+6. **Extended read views**
+TODO
