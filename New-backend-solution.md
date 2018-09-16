@@ -143,9 +143,15 @@ Creating a new cmd is a simple process that requires:
 ![image](https://user-images.githubusercontent.com/712528/45596630-0515b180-b9bf-11e8-9676-d12fc3266e31.png)
 
 
-In order to make the cmd actually useful, it should provide:
-* app registration command, so the new application can be registered in the MapHive environment and therefore accessible to other users; this is pretty much a required functionality ;)
-* customised email templates registration, so when application sends emails (upon user creation, pass reset, etc), customised content is sent; this is not required - when a custom email is not found, a default will be sent
+In order to make the cmd actually useful, it should provide as a bare minimum the following:
+* db setup command for the local environment - this will keep the local template db up to date for migrations; this should be treated as a required functionality, as manually keeping db in sync would be at least cumbersome
+* apps registration command, so the new applications can be registered in the MapHive environment and therefore be accessible to other users; this should be treated as required functionality, as otherwise APIS will not be consumable (they check the apps presence on orgs!)
+
+One can extend the cmd to include more functionality such as:
+* email template customisation
+* extra users / organisations creation
+* custom, app specific logic
+
 
 
 ### V. API
