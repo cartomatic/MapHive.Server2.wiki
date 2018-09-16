@@ -115,6 +115,10 @@ namespace ManholeInspector.Core.DAL
             return new ManholeInspectorDbContext();
         }
 
+
+        public DbSet<Project> Projects { get; set; }
+
+
         /// <summary>
         /// hooks up into model creating pipeline to provide required customizations
         /// </summary>
@@ -447,6 +451,14 @@ One can extend the cmd further to include more functionality such as:
 * extra users / organisations creation
 * custom, app specific logic
 
+Once the cmd provides its minimal functionality, it is time to use it:
+* to create a local dev db for tracking migrations state:
+![image](https://user-images.githubusercontent.com/712528/45598653-d9ef8a00-b9df-11e8-9441-7cf5777a13e1.png)
+
+* and to register apps in the MapHive environment (locally)
+
+
+* and remotely
 
 
 ### V. API
