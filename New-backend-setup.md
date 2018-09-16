@@ -26,7 +26,7 @@ MapHive handles object relations via Links collection. Links are then saved as s
 ![image](https://user-images.githubusercontent.com/712528/45595045-c0315100-b9a5-11e8-95f9-fbde821cbe04.png)
 ![image](https://user-images.githubusercontent.com/712528/45595052-d2ab8a80-b9a5-11e8-8dab-26d03e067073.png)
 
-### Data Access Layer
+### III. Data Access Layer
 Once data models are declared, one needs to provide a Data Access Layer for them. DAL related code will be kept in the DAL folder.
 
 1. within the DAL folder, let's create the following sub folders: DbContext (here the custom models will be kept), Migrations (all the EF migrations will end up here), TypeConfiguration (model customizations)
@@ -44,10 +44,76 @@ Once data models are declared, one needs to provide a Data Access Layer for them
 ![image](https://user-images.githubusercontent.com/712528/45595982-fc1fe280-b9b4-11e8-90e4-e27f8f33486a.png)
 
 4. **Migrations**
+Migrations are EF way of keeping the backing data model intact. By using migrations automated db data models are achieved.
+When developing MapHive.Core based app, one needs a local database in order to store the migrations log and therefore be able to create db migration diffs later.
+* in this example dotnet core cli is used to generate migrations (more info on ef cli: (https://docs.microsoft.com/en-us/ef/core/miscellaneous/cli/dotnet):
+```cmd
+dotnet ef migrations add --project ManholeInspector.Core --startup-project ManholeInspector.Cmd --context ManholeInspector.Core.DAL.ManholeInspectporDbContext --output-dir "DAL\Migrations"
+```
+**Info**
+it is worth noting that the above command requires a **startup project**. in the example **ManholeInspector.Cmd** is used as a startup project.
+* in the ManholeInspector.Cmd one needs to create a configuration file, where a connection string to the local database can be placed; this configuration should basically be based on the MapHive.Cmd configuration:
+```json
+{
+  "ConnectionStrings": {
+    "MapHiveMetadata": "Server=localhost;Database=maphive2_meta;Port=5434;user id=postgres;password=postgres;",
+    "MapHiveIdentity": "Server=localhost;Database=maphive2_identity;Port=5434;user id=postgres;password=postgres;",
+    "MapHiveIdSrv": "Server=localhost;Database=maphive2_idsrv;Port=5434;user id=postgres;password=postgres;",
+    "ManholeInspector": "Server=localhost;Database=maphive2_meta;Port=5434;user id=postgres;password=postgres;"
+  },
+  "Dsc": {
+    "DataSourceProvider": "Npgsql",
+    "ServerHost": "localhost",
+    "ServerPort": 5434,
+    "UseDefaultServiceDb": true,
+    "UserName": "postgres",
+    "Pass": "postgres"
+  },
+  "IdentityOptions": {
+    "PasswordOptions": { //Microsoft.AspNetCore.Identity.PasswordOptions
+      "RequiredLength": 4,
+      "RequireLowercase": false,
+      "RequireUppercase": false,
+      "RequireDigit": false,
+      "RequireNonAlphanumeric": false
+    },
+    "UserOptions": { // Microsoft.AspNetCore.Identity.UserOptions
+      "RequireUniqueEmail": true
+    },
+    "LockoutOptions": {}, //Microsoft.AspNetCore.Identity.LockoutOptions
+    "SignInOptions": {} //Microsoft.AspNetCore.Identity.SignInOptions
+  },
+  "RemoteAdminConfig": {
+    "Endpoints": {
+      "Auth": "https://localhost:44358/",
+      "Core": "https://localhost:44358/",
+      "Localization": "https://localhost:44358/"
+    },
+    "Credentials": {
+      "Email": "queen@maphive.net",
+      "Password": "test"
+    } 
+  },
+  "ServiceEmail": {
+    "Sender": "",
+    "SmtpHost": "smtp.office365.com",
+    "SmtpPort": 587,
+    "User": "",
+    "Pass": "",
+    "Ssl": true
+  }
+}
+```
+**Info**
+If you do not plan to use your cmd for the maphive management you may not be required to provide all the above configurations.
+Instead of using 2 cli utils for the env management though, one common may be a better solution
 
+* with the above ready one can finally generate the initial migration by executing: 
 
 5. **Seeding**
 TODO
 
 6. **Extended read views**
 TODO
+
+### IV. API
