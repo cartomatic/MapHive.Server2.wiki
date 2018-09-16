@@ -18,3 +18,8 @@ MapHive handles object relations via Links collection. Links are then saved as s
 * MapHive.Server2 uses EF.Core, and at the time of writing this guide, no complex models were supported. Therefore it is a bit tricky to store fields of complex types, such as lists.
 ![image](https://user-images.githubusercontent.com/712528/45595045-c0315100-b9a5-11e8-95f9-fbde821cbe04.png)
 ![image](https://user-images.githubusercontent.com/712528/45595052-d2ab8a80-b9a5-11e8-8dab-26d03e067073.png)
+
+
+TODO
+* how to plug in seeder
+* how to created extended views for better read / sort
