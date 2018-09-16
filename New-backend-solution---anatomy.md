@@ -73,6 +73,7 @@ Once data models are declared, one needs to provide a Data Access Layer for them
 ```c#
 using Cartomatic.Utils.Data;
 using Cartomatic.Utils.Ef;
+using ManholeInspector.Core.DataModel;
 using ManholeInspector.Core.DAL.TypeConfiguration;
 using Microsoft.EntityFrameworkCore;
 
@@ -125,9 +126,12 @@ namespace ManholeInspector.Core.DAL
         /// <param name="modelBuilder"></param>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            //important to set up schema prior to calling base, so base is aware of the desired schema
+            modelBuilder.HasDefaultSchema("manhole_inspector");
+
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.HasDefaultSchema("manhole_inspector");
+            
 
             //type configs
             modelBuilder.ApplyConfiguration(new ProjectConfiguration());
