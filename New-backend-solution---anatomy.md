@@ -494,6 +494,189 @@ Once the cmd provides its minimal functionality, it is time to use it:
 
 
 ### V. API
-* auto org db migrations
-* auto docs!
-* client configuration!!! i
+API is the actual entry point for the client apps. So it is the final step before a customised serverside becomes operational.
+
+1. Create an empty .net core web api app.
+2. If you are about to use the XML docs as a source for the swagger documentation, make sure to output the XML docs to a location you will set up in the Startup class.
+3. Create appsettings.json configuration file (and if required a appsettings.Production.json version of it for the deploys):
+```json
+{
+  "ConnectionStrings": {
+    "MapHiveMetadata": "Server=localhost;Database=maphive2_meta;Port=5434;user id=postgres;password=postgres;",
+    "MapHiveIdentity": "Server=localhost;Database=maphive2_identity;Port=5434;user id=postgres;password=postgres;"
+  },
+  /**
+   * Identity options for aspnet identity
+   */
+  "IdentityOptions": {
+    "PasswordOptions": { //Microsoft.AspNetCore.Identity.PasswordOptions
+      "RequiredLength": 4,
+      "RequireLowercase": false,
+      "RequireUppercase": false,
+      "RequireDigit": false,
+      "RequireNonAlphanumeric": false
+    },
+    "UserOptions": { // Microsoft.AspNetCore.Identity.UserOptions
+      "RequireUniqueEmail": true
+    },
+    "LockoutOptions": {}, //Microsoft.AspNetCore.Identity.LockoutOptions
+    "SignInOptions": {} //Microsoft.AspNetCore.Identity.SignInOptions
+  },
+  /**
+   * idsrv info required to authenticate via token client
+   */
+  "IdSrvTokenClientOpts": {
+    "Authority": "http://localhost:5000",
+    "ClientId": "maphive-apis-client",
+    "ClientSecret": "maphive-apis-client-test-secret",
+    "RequiredScopes": "maphive_apis offline_access"
+  },
+  /**
+   * idsrv token bearer opts - for api authentication
+   */
+  "IdSrvTokenBearerOpts": {
+    "Authority": "http://localhost:5000",
+    "ApiName": "maphive_apis",
+    "ApiSecret": "maphive-apis-resource-test-secret"
+  },
+  /**
+   * endpoints for m2m chit chats
+   */
+  "Endpoints": {
+    "Auth": "https://localhost:44358/",
+    "Core": "https://localhost:44358/",
+    "Localization": "https://localhost:44358/"
+  },
+  /**
+   * need to send emails, right?
+   */
+  "ServiceEmail": {
+    "Sender": "",
+    "SmtpHost": "smtp.office365.com",
+    "SmtpPort": 587,
+    "User": "",
+    "Pass": "",
+    "Ssl": true
+  },
+  "CorsCfg": {
+    "Origins": ["*"],
+    "Headers": ["*"],
+    "Methods":  ["*"] 
+  }
+}
+```
+
+3. create web.config file for the iis deploy
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+
+  <!-- To customize the asp.net core module uncomment and edit the following section. 
+  For more info see https://go.microsoft.com/fwlink/?linkid=838655 -->
+  
+  <!--Need explicitly defined web config so can dynamically adjust the env name from publish profiles!-->
+  <system.webServer>
+    <handlers>
+      <remove name="aspNetCore"/>
+      <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModule" resourceType="Unspecified"/>
+    </handlers>
+    <aspNetCore processPath="%LAUNCHER_PATH%" arguments="%LAUNCHER_ARGS%" stdoutLogEnabled="false" stdoutLogFile=".\logs\stdout">
+      <environmentVariables>
+        <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Development" />
+      </environmentVariables>
+    </aspNetCore>
+  </system.webServer>
+
+</configuration>
+```
+
+4. Create a startup class:
+```c#
+using MapHive.Core.Api;
+using MapHive.Core.Api.StartupExtensions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ManholeInspector.Api
+{
+    public class Startup
+    {
+        /// <summary>
+        /// Api settings
+        /// </summary>
+        protected static ApiConfigurationSettings Settings => new ApiConfigurationSettings
+        {
+            AppShortNames = "manhole-client,manhole-api",
+            XmlCommentsPath = @"ManholeInspector.Api.xml",
+            ApiTitle = "ManholeInspector.Api",
+            UseGitVersion = true,
+            AllowApiTokenAccess = true,
+            UsesIdentityUserManagerUtils = true
+        };
+
+        /// <summary>
+        /// This method gets called by the runtime. Use this method to add services to the container.
+        /// For more information on how to configure your application, visit https://go.microsoft.com/fwlink/?LinkID=398940
+        /// </summary>
+        /// <param name="services"></param>
+        public void ConfigureServices(IServiceCollection services)
+        {
+            services.ConfigurMapHiveApiServices(Settings);
+        }
+
+        /// <summary>
+        /// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
+        /// </summary>
+        /// <param name="app"></param>
+        /// <param name="env"></param>
+        public void Configure(IApplicationBuilder app, IHostingEnvironment env)
+        {
+            app.ConfigureMapHiveApi(env, Settings);
+        }
+    }
+}
+```
+
+5. And plug all into the program class:
+```c#
+using System;
+using System.IO;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+
+namespace MapHive.Core.Api
+{
+    public class Program
+    {
+        public static void Main(string[] args)
+        {
+            BuildWebHost(args).Run();
+        }
+
+        public static IWebHost BuildWebHost(string[] args) =>
+            new WebHostBuilder()
+                .UseKestrel()
+                .UseContentRoot(Directory.GetCurrentDirectory())
+                .ConfigureAppConfiguration(AddAppConfiguration)
+                .ConfigureLogging(
+                    (hostingContext, logging) => { })
+                .UseIISIntegration()
+                .UseDefaultServiceProvider((context, options) => { })
+                .UseStartup<Startup>()
+                .Build();
+
+        public static void AddAppConfiguration(WebHostBuilderContext hostingContext, IConfigurationBuilder config)
+        {
+            config.AddJsonFile("appsettings.json", optional: true);
+            config.AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")}.json", optional: true);
+        }
+    }
+}
+```
+
+6. If required, plug in docx configuration (see example from https://github.com/cartomatic/MapHive.Server2/wiki/New-backend-solution---fast-track)
+
+7. Create client configuration controller - this is an endpoint where a customised user configuration is output and also where the default automated organization db migrations take place; for customised scenarios it is possible to opt out and skip the cfg controller
+
+8. Create controllers to expose the required functionality. In MapHive environment most controllers are OrgControllers - controllers scoped to a particular organization; this means an organization lvl data encapsulation is provided
