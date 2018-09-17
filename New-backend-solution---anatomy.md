@@ -409,6 +409,7 @@ namespace ManholeInspector.Cmd
                 Console.WriteLine("\t[a:{string}; comma separated app names]");
                 Console.WriteLine("\t[all; adds all apps]");
                 Console.WriteLine("\t[list; lists apps that can be added via this command]");
+                Console.WriteLine("\t[morg; registers the apps to master organization]");
 
                 Console.WriteLine($"example: {cmd} a:manhole-inspector,manhole-api");
                 Console.WriteLine();
@@ -446,7 +447,26 @@ namespace ManholeInspector.Cmd
             {
                 ConsoleEx.WriteErr("No apps to add.");
             }
-            
+
+            //register apps with the default master organization
+            if (ContainsParam("morg", args))
+            {
+                ConsoleEx.Write($"Registering apps with master org... ", ConsoleColor.DarkGray);
+                var slug = MapHive.Core.Utils.Slug.GetOrgSlug(MasterOrgName, null);
+                var org = await GetOrgRemoteAsync(slug);
+                if (org == null)
+                {
+                    //slug would be auto created anyway, and should be exactly the same as the one used above
+                    await CreateOrgRemoteAsync(MasterOrgName, MasterOrgDesc, null, true, true, MasterOrgEmail,
+                        MasterOrgPass);
+                    org = await GetOrgRemoteAsync(MasterOrgName);
+                }
+
+                await RegisterAppsWithMasterOrgRemoteAsync(org, appsToAdd);
+
+                ConsoleEx.WriteOk("Done!");
+            }
+
             Console.WriteLine();
         }
     }
@@ -463,16 +483,17 @@ Once the cmd provides its minimal functionality, it is time to use it:
 ![image](https://user-images.githubusercontent.com/712528/45598653-d9ef8a00-b9df-11e8-9441-7cf5777a13e1.png)
 
 * and to register apps in the MapHive environment (locally)
-![image](https://user-images.githubusercontent.com/712528/45606364-f07bfc80-ba44-11e8-9cef-39212e3a58ad.png)
+![image](https://user-images.githubusercontent.com/712528/45613209-d4d51e00-ba65-11e8-98a1-a5dc279607ed.png)
 
 * and remotely
-![image](https://user-images.githubusercontent.com/712528/45607925-f9260000-ba4f-11e8-98d9-c0070b41ab18.png)
+![image](https://user-images.githubusercontent.com/712528/45613295-21b8f480-ba66-11e8-846e-e8b873c53e00.png)
 
 **Info**
 * in order to register apps against remote api, one needs to specify the endpoints first
+* in order to register the apps to a master org in the same pass add the 'morg' switch
 
 
 ### V. API
 * auto org db migrations
 * auto docs!
-* client confoguration!!! i
+* client configuration!!! i
