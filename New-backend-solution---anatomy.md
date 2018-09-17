@@ -436,7 +436,11 @@ namespace ManholeInspector.Cmd
 
             if (appsToAdd.Length > 0)
             {
+                ConsoleEx.Write($"Registering apps: {string.Join(",", appsToAdd.Select(a => a.ShortName))}... ", ConsoleColor.DarkGray);
+
                 await RegisterAppsRemoteAsync(appsToAdd);
+
+                ConsoleEx.WriteOk("Done!");
             }
             else
             {
@@ -447,7 +451,6 @@ namespace ManholeInspector.Cmd
         }
     }
 }
-
 ```
 
 One can extend the cmd further to include more functionality such as:
@@ -460,7 +463,7 @@ Once the cmd provides its minimal functionality, it is time to use it:
 ![image](https://user-images.githubusercontent.com/712528/45598653-d9ef8a00-b9df-11e8-9441-7cf5777a13e1.png)
 
 * and to register apps in the MapHive environment (locally)
-
+![image](https://user-images.githubusercontent.com/712528/45606364-f07bfc80-ba44-11e8-9cef-39212e3a58ad.png)
 
 * and remotely
 
