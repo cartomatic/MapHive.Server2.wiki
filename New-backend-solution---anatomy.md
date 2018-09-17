@@ -466,6 +466,10 @@ Once the cmd provides its minimal functionality, it is time to use it:
 ![image](https://user-images.githubusercontent.com/712528/45606364-f07bfc80-ba44-11e8-9cef-39212e3a58ad.png)
 
 * and remotely
+![image](https://user-images.githubusercontent.com/712528/45607925-f9260000-ba4f-11e8-98d9-c0070b41ab18.png)
+
+**Info**
+* in order to register apps against remote api, one needs to specify the endpoints first
 
 
 ### V. API
