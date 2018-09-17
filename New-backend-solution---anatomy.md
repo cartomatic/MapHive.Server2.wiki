@@ -5,6 +5,11 @@ One can use the MapHive.Core.Cmd in order to simplify the administrative tasks s
 
 This guide aims at providing an information on how to set up a custom solution to quickly expose a new web api that utilises all the built in MapHive goodies such as api authorization, automated crud, etc.
 
+This guide provides a detailed information that may be useful to full grasp what happens behind the scenes.
+It refers to https://github.com/cartomatic/MapHive.Server2/wiki/New-backend-solution---fast-track for some more detailed examples.
+Basically you should start with a working example from https://github.com/cartomatic/MapHive.Server2/wiki/New-backend-solution---fast-track and deploy it either locally or remotely.
+This way you will have a complete code example at a hand; this guide only shows excerpts.
+
 ### I. Create a new solution and within 3 basic projects:
 1. **Core** .net std lib; to enable MapHive run _install-package MapHive.Core_
 2. **Cmd** .net core console app; to enable MapHive run _install-package MapHive.Core.Cmd_
@@ -677,6 +682,113 @@ namespace MapHive.Core.Api
 
 6. If required, plug in docx configuration (see example from https://github.com/cartomatic/MapHive.Server2/wiki/New-backend-solution---fast-track)
 
-7. Create client configuration controller - this is an endpoint where a customised user configuration is output and also where the default automated organization db migrations take place; for customised scenarios it is possible to opt out and skip the cfg controller
+7. Create client configuration controller - this is an endpoint where a customised user configuration is output and also where the default automated organization db migrations take place; for customised scenarios it is possible to opt out and skip the cfg controller; see example from https://github.com/cartomatic/MapHive.Server2/wiki/New-backend-solution---fast-track
 
-8. Create controllers to expose the required functionality. In MapHive environment most controllers are OrgControllers - controllers scoped to a particular organization; this means an organization lvl data encapsulation is provided
+8. Create controllers to expose the required functionality. In MapHive environment most controllers are OrgControllers - controllers scoped to a particular organization; this means an organization lvl data encapsulation is provided:
+```c#
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using ManholeInspector.Api.BaseControllers;
+using ManholeInspector.Core.DataModel;
+using MapHive.Core.Api;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MapHive.Api.Core.Controllers
+{
+    /// <summary>
+    /// Organization Projects APIs
+    /// </summary>
+    [Route("organizations/{" + OrganizationContextActionFilterAttribute.OrgIdPropertyName + "}/projects")]
+    public class OrganisationProjectsController : OrganizationCrudController<Project>
+    {
+        /// <summary>
+        /// Gets a collection of organization Projects
+        /// </summary>
+        /// <param name="organizationuuid"></param>
+        /// <param name="sort"></param>
+        /// <param name="filter"></param>
+        /// <param name="start"></param>
+        /// <param name="limit"></param>
+        /// <returns></returns>
+        [HttpGet]
+        [Route("")]
+        [ProducesResponseType(typeof(IEnumerable<Project>), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> GetAsync([FromRoute] Guid organizationuuid, [FromQuery] string sort = null, [FromQuery] string filter = null, [FromQuery] int start = 0,
+            [FromQuery] int limit = 25)
+        {
+            return await base.GetAsync(sort, filter, start, limit, GetDefaultDbContext());
+        }
+
+        /// <summary>
+        /// Gets an organization Project by id
+        /// </summary>
+        /// <param name="organizationuuid"></param>
+        /// <param name="uuid"></param>
+        /// <returns></returns>
+        [HttpGet]
+        [Route("{uuid}")]
+        [ProducesResponseType(typeof(Project), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> GetAsync([FromRoute] Guid organizationuuid, [FromQuery] Guid uuid)
+        {
+            return await base.GetAsync(uuid, GetDefaultDbContext());
+        }
+
+        /// <summary>
+        /// Updates an organization Project
+        /// </summary>
+        /// <param name="organizationuuid"></param>
+        /// <param name="obj"></param>
+        /// <param name="uuid"></param>
+        /// <returns></returns>
+        [HttpPut]
+        [Route("{uuid}")]
+        [ProducesResponseType(typeof(Project), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> PutAsync([FromRoute] Guid organizationuuid, [FromBody] Project obj, [FromRoute] Guid uuid)
+        {
+            return await base.PutAsync(obj, uuid, GetDefaultDbContext());
+        }
+
+        /// <summary>
+        /// Creates a new organization Project
+        /// </summary>
+        /// <param name="organizationuuid"></param>
+        /// <param name="obj"></param>
+        /// <returns></returns>
+        [HttpPost]
+        [Route("")]
+        [ProducesResponseType(typeof(Project), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> PostAsync([FromRoute] Guid organizationuuid, Project obj)
+        {
+            return await base.PostAsync(obj, GetDefaultDbContext());
+        }
+
+        /// <summary>
+        /// Deletes an organization Project
+        /// </summary>
+        /// <param name="organizationuuid"></param>
+        /// <param name="uuid"></param>
+        /// <returns></returns>
+        [HttpDelete]
+        [Route("{uuid}")]
+        [ProducesResponseType(typeof(Project), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(500)]
+        public async Task<IActionResult> DeleteAsync([FromRoute] Guid organizationuuid, Guid uuid)
+        {
+            return await base.DeleteAsync(uuid, GetDefaultDbContext());
+        }
+    }
+}
+```
